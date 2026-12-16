@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>GT3 Drift Duel PRO v3</title>
+<title>GT3 Drift Duel PRO v4</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
 <style>
@@ -45,20 +45,20 @@
  .drift-banner{position:absolute;top:66px;left:50%;transform:translateX(-50%);text-align:center;opacity:0;transition:opacity .15s}
  .drift-banner.active{opacity:1}
  .drift-pts{font-size:24px;font-weight:900;color:#ffcc00}
+ .nitro-banner{position:absolute;top:102px;left:50%;transform:translateX(-50%);background:rgba(0,229,255,.2);border:1.5px solid #00e5ff;color:#00e5ff;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:900;letter-spacing:1px;opacity:0;transition:opacity .15s;box-shadow:0 0 15px rgba(0,229,255,.5)}
+ .nitro-banner.active{opacity:1}
  .countdown{position:absolute;top:38%;left:50%;transform:translate(-50%,-50%);font-size:68px;font-weight:900;color:#fff;text-shadow:0 0 25px #ff3b30}
 
- /* LARGE TOUCH CONTROLS + NITRO */
- .controls{position:absolute;bottom:14px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none;z-index:6}
- .ctrl-group{display:flex;gap:10px;pointer-events:auto;align-items:flex-end}
- .ctrl-btn{width:76px;height:76px;border-radius:20px;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.28);color:#fff;font-size:26px;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center;backdrop-filter:blur(6px);touch-action:none}
+ /* 4 LARGE TOUCH CONTROLS FITTING SCREEN WIDTH */
+ .controls{position:absolute;bottom:14px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-end;gap:8px;pointer-events:none;z-index:6}
+ .ctrl-group{display:flex;gap:8px;pointer-events:auto;align-items:flex-end;flex:1}
+ .ctrl-group.right{justify-content:flex-end}
+ .ctrl-btn{flex:1;max-width:86px;height:78px;border-radius:20px;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.28);color:#fff;font-size:24px;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center;backdrop-filter:blur(6px);touch-action:none;text-align:center;line-height:1.15}
  .ctrl-btn.pressed{background:rgba(255,59,48,.6);border-color:#ff3b30;transform:scale(.94)}
- .ctrl-gas{width:82px;height:96px;font-size:15px;background:rgba(52,199,89,.25);border-color:rgba(52,199,89,.6)}
- .ctrl-gas.pressed{background:rgba(52,199,89,.7)}
- .ctrl-drift{width:72px;height:74px;font-size:12px;background:rgba(255,204,0,.22);border-color:rgba(255,204,0,.6);color:#ffcc00}
- .ctrl-drift.pressed{background:rgba(255,204,0,.7);color:#000}
- .ctrl-nitro{width:72px;height:74px;font-size:12px;background:rgba(0,229,255,.22);border-color:rgba(0,229,255,.65);color:#00e5ff;position:relative;overflow:hidden}
- .ctrl-nitro.pressed{background:rgba(0,229,255,.7);color:#000}
- .nitro-fill{position:absolute;bottom:0;left:0;right:0;height:100%;background:rgba(0,229,255,.28);z-index:-1}
+ .ctrl-handbrake{font-size:13px;background:rgba(255,204,0,.22);border-color:rgba(255,204,0,.65);color:#ffcc00}
+ .ctrl-handbrake.pressed{background:rgba(255,204,0,.75);color:#000}
+ .ctrl-gas{height:88px;font-size:16px;background:rgba(52,199,89,.26);border-color:rgba(52,199,89,.65);color:#5cff85}
+ .ctrl-gas.pressed{background:rgba(52,199,89,.75);color:#000}
 </style>
 </head>
 <body>
@@ -98,7 +98,7 @@
      <button class="tune-btn" data-stat="drift" data-dir="1">+</button>
    </div>
    <div class="tune-row" style="margin-bottom:0">
-     <div class="tune-label">Нитро-баллон</div>
+     <div class="tune-label">Мощь Нитро</div>
      <button class="tune-btn" data-stat="nitro" data-dir="-1">-</button>
      <div class="tune-bars" id="bars-nitro"></div>
      <button class="tune-btn" data-stat="nitro" data-dir="1">+</button>
@@ -146,6 +146,7 @@
    <div class="hud-pill"><div class="hud-label">Дрифт</div><div class="hud-val" style="color:#ffcc00" id="hudTotalDrift">0</div></div>
  </div>
  <div class="drift-banner" id="driftBanner"><div style="font-size:10px;color:#ff3b30;font-weight:800">DRIFT COMBO</div><div class="drift-pts">+<span id="hudLiveDrift">0</span></div></div>
+ <div class="nitro-banner" id="nitroBanner">⚡ НИТРО БУСТ: <span id="nitroTimerText">5.0</span>с</div>
  <div class="countdown hidden" id="countdownText">3</div>
 
  <div class="controls">
@@ -153,9 +154,8 @@
      <div class="ctrl-btn" id="btnLeft">◀</div>
      <div class="ctrl-btn" id="btnRight">▶</div>
    </div>
-   <div class="ctrl-group">
-     <div class="ctrl-btn ctrl-nitro" id="btnNitro"><div class="nitro-fill" id="nitroBar"></div>НИТРО</div>
-     <div class="ctrl-btn ctrl-drift" id="btnBrake">ТОРМОЗ<br>ДРИФТ</div>
+   <div class="ctrl-group right">
+     <div class="ctrl-btn ctrl-handbrake" id="btnHandbrake">ДАТЬ<br>РУЧНИКА</div>
      <div class="ctrl-btn ctrl-gas" id="btnGas">ГАЗ</div>
    </div>
  </div>
@@ -174,9 +174,9 @@ function resize(){ canvas.width=window.innerWidth; canvas.height=window.innerHei
 window.addEventListener('resize', resize); resize();
 
 const CAR_SPECS = {
- gt3:   { name:'Porsche 911 GT3',     baseSpeed:980,  baseAccel:750, baseTurn:3.1, wing:'swan' },
- gt3rs: { name:'Porsche 911 GT3 RS',  baseSpeed:1030, baseAccel:790, baseTurn:3.4, wing:'drs' },
- turbo: { name:'Porsche 911 Turbo S', baseSpeed:1080, baseAccel:870, baseTurn:2.9, wing:'duck' }
+ gt3:   { name:'Porsche 911 GT3',     baseSpeed:980,  baseAccel:750, baseTurn:3.15, wing:'swan' },
+ gt3rs: { name:'Porsche 911 GT3 RS',  baseSpeed:1030, baseAccel:790, baseTurn:3.45, wing:'drs' },
+ turbo: { name:'Porsche 911 Turbo S', baseSpeed:1080, baseAccel:870, baseTurn:2.95, wing:'duck' }
 };
 
 let selectedCar = 'gt3', myColor = '#ff2a2a';
@@ -207,7 +207,7 @@ document.querySelectorAll('.swatch').forEach(s=>s.addEventListener('click',()=>{
  s.classList.add('active'); myColor=s.dataset.color;
 }));
 
-// --- SMOOTH WIDE TRACK (GENTLE CORNERS) ---
+// --- SMOOTH WIDE TRACK ---
 const rawPts = [
  {x:0,y:-850},{x:950,y:-850},{x:1550,y:-450},{x:1550,y:250},
  {x:1050,y:650},{x:950,y:1150},{x:350,y:1500},{x:-450,y:1400},
@@ -243,28 +243,46 @@ function createCar(x,y,angle,color,model,tune){
    tune:tune||{engine:3,drift:3,nitro:3},
    lap:1,nextCp:20,driftScore:0,liveDrift:0,
    isDrifting:false,finished:false,finishTime:0,
-   steerInput:0,nitroFuel:100,usingNitro:false
+   steerInput:0,nitroTimer:0
  };
 }
 let player = createCar(0,-850,0,myColor,selectedCar,tuning);
 let opponent = null;
-let skidMarks=[], particles=[], sparks=[];
+let skidMarks=[], particles=[], sparks=[], nitroPickups=[];
+let nitroSpawnClock = 0;
+
+function spawnNitroPickup(){
+ if(nitroPickups.length >= 6) return;
+ const idx = Math.floor(Math.random() * trackPoints.length);
+ const p = trackPoints[idx];
+ const next = trackPoints[(idx + 1) % trackPoints.length];
+ const perp = Math.atan2(next.y - p.y, next.x - p.x) + Math.PI / 2;
+ const offset = (Math.random() - 0.5) * (TRACK_HALF * 1.2);
+ nitroPickups.push({
+   x: p.x + Math.cos(perp) * offset,
+   y: p.y + Math.sin(perp) * offset,
+   pulse: Math.random() * Math.PI * 2
+ });
+}
+
+function initNitroPickups(){
+ nitroPickups = [];
+ for(let i = 0; i < 4; i++) spawnNitroPickup();
+}
 
 // --- CONTROLS ---
-const keys={up:false,down:false,left:false,right:false,nitro:false};
+const keys={up:false,handbrake:false,left:false,right:false};
 window.addEventListener('keydown',e=>{
  if(e.code==='ArrowUp'||e.code==='KeyW') keys.up=true;
- if(e.code==='ArrowDown'||e.code==='KeyS'||e.code==='Space') keys.down=true;
+ if(e.code==='ArrowDown'||e.code==='KeyS'||e.code==='Space') keys.handbrake=true;
  if(e.code==='ArrowLeft'||e.code==='KeyA') keys.left=true;
  if(e.code==='ArrowRight'||e.code==='KeyD') keys.right=true;
- if(e.code==='ShiftLeft'||e.code==='KeyN') keys.nitro=true;
 });
 window.addEventListener('keyup',e=>{
  if(e.code==='ArrowUp'||e.code==='KeyW') keys.up=false;
- if(e.code==='ArrowDown'||e.code==='KeyS'||e.code==='Space') keys.down=false;
+ if(e.code==='ArrowDown'||e.code==='KeyS'||e.code==='Space') keys.handbrake=false;
  if(e.code==='ArrowLeft'||e.code==='KeyA') keys.left=false;
  if(e.code==='ArrowRight'||e.code==='KeyD') keys.right=false;
- if(e.code==='ShiftLeft'||e.code==='KeyN') keys.nitro=false;
 });
 function bindTouch(id,k){
  const el=document.getElementById(id);
@@ -274,10 +292,12 @@ function bindTouch(id,k){
  el.addEventListener('touchend',end,{passive:false});
  el.addEventListener('mousedown',s);el.addEventListener('mouseup',end);el.addEventListener('mouseleave',end);
 }
-bindTouch('btnLeft','left');bindTouch('btnRight','right');
-bindTouch('btnGas','up');bindTouch('btnBrake','down');bindTouch('btnNitro','nitro');
+bindTouch('btnLeft','left');
+bindTouch('btnRight','right');
+bindTouch('btnHandbrake','handbrake');
+bindTouch('btnGas','up');
 
-// --- RELIABLE CLOUD MULTIPLAYER VIA MQTT WEBSOCKET ---
+// --- CLOUD MULTIPLAYER VIA MQTT WEBSOCKET ---
 function genCode(){
  const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
  let r=''; for(let i=0;i<5;i++) r+=c[Math.floor(Math.random()*c.length)]; return r;
@@ -327,7 +347,7 @@ function connectRoom(code, hostFlag){
      opponent.x=msg.x; opponent.y=msg.y; opponent.angle=msg.angle;
      opponent.vx=msg.vx; opponent.vy=msg.vy; opponent.lap=msg.lap;
      opponent.driftScore=msg.driftScore; opponent.isDrifting=msg.isDrifting;
-     opponent.usingNitro=msg.usingNitro;
+     opponent.nitroTimer=msg.nitroTimer||0;
      opponent.finished=msg.finished; opponent.finishTime=msg.finishTime;
      checkMultiplayerFinish();
    }
@@ -373,11 +393,12 @@ function startRace(asHost){
  showScreen(null);
  document.getElementById('hud').classList.remove('hidden');
  skidMarks=[]; particles=[]; sparks=[];
+ initNitroPickups();
  const sy = asHost ? -885 : -815;
  player = createCar(0,sy,0,myColor,selectedCar,{...tuning});
  if(opponent){
    opponent.x=0; opponent.y=asHost?-815:-885; opponent.angle=0;
-   opponent.lap=1; opponent.driftScore=0; opponent.finished=false;
+   opponent.lap=1; opponent.driftScore=0; opponent.finished=false; opponent.nitroTimer=0;
  }
  gameState='countdown';
  const cd=document.getElementById('countdownText');
@@ -391,7 +412,7 @@ function startRace(asHost){
  },750);
 }
 
-// --- SOLID CURBS & SMOOTH RESPONSIVE PHYSICS ---
+// --- SOLID CURBS & HANDBRAKE DRIFT PHYSICS ---
 function getClosestTrack(px,py){
  let minD=Infinity, bx=px, by=py, idx=0;
  for(let i=0;i<trackPoints.length;i++){
@@ -423,36 +444,54 @@ function enforceCurbs(car){
 function updateCar(car, dt){
  if(gameState!=='racing'||car.finished) return;
  const spec = CAR_SPECS[car.model]||CAR_SPECS.gt3;
- const maxNitro = 100 + (car.tune.nitro-3)*25;
- car.usingNitro = keys.nitro && car.nitroFuel > 2;
- if(car.usingNitro) car.nitroFuel = Math.max(0, car.nitroFuel - 34*dt);
- else car.nitroFuel = Math.min(maxNitro, car.nitroFuel + 12*dt);
- document.getElementById('nitroBar').style.height = Math.round((car.nitroFuel/maxNitro)*100)+'%';
 
- const nitroMult = car.usingNitro ? 1.32 : 1.0;
- const maxSpeed = (spec.baseSpeed + (car.tune.engine-3)*45) * nitroMult;
- const accel = (spec.baseAccel + (car.tune.engine-3)*50) * (car.usingNitro ? 1.55 : 1.0);
+ // Check Nitro Bottle Pickups on Track
+ for(let i=nitroPickups.length-1; i>=0; i--){
+   const b = nitroPickups[i];
+   if(Math.hypot(car.x - b.x, car.y - b.y) < 38){
+     car.nitroTimer = 5.0; // 5 seconds boost!
+     nitroPickups.splice(i, 1);
+     for(let k=0;k<10;k++){
+       sparks.push({x:b.x,y:b.y,vx:(Math.random()-.5)*220,vy:(Math.random()-.5)*220,life:.45,color:'#00e5ff'});
+     }
+   }
+ }
+
+ if(car.nitroTimer > 0) car.nitroTimer = Math.max(0, car.nitroTimer - dt);
+ const isBoosted = car.nitroTimer > 0;
+
+ const nitroBonus = 1.32 + (car.tune.nitro - 3) * 0.04;
+ const speedMult = isBoosted ? nitroBonus : 1.0;
+ const maxSpeed = (spec.baseSpeed + (car.tune.engine-3)*45) * speedMult;
+ const accel = (spec.baseAccel + (car.tune.engine-3)*50) * (isBoosted ? 1.65 : 1.0);
 
  const fx=Math.cos(car.angle), fy=Math.sin(car.angle), rx=-fy, ry=fx;
  let fSpd = car.vx*fx + car.vy*fy;
  let lSpd = car.vx*rx + car.vy*ry;
 
- if(keys.up || car.usingNitro) fSpd += accel*dt;
- else fSpd *= Math.pow(0.42, dt);
+ // Gas or active 5-second nitro pickup propels car forward
+ if(keys.up || isBoosted){
+   fSpd += accel * dt;
+ } else {
+   fSpd *= Math.pow(0.45, dt);
+ }
 
- if(keys.down) fSpd -= (fSpd>150 ? 420 : 320)*dt;
- fSpd = Math.max(-240, Math.min(maxSpeed, fSpd));
+ // Handbrake ("Дать ручника"): kicks tail out into sharp drift without stalling car
+ if(keys.handbrake){
+   fSpd *= Math.pow(0.86, dt);
+ }
 
- // Improved crisp steering + countersteer assist
+ fSpd = Math.max(-200, Math.min(maxSpeed, fSpd));
+
  const steerTarget = (keys.right?1:0) - (keys.left?1:0);
  car.steerInput += (steerTarget - car.steerInput) * Math.min(1, dt*18);
  const spdFactor = Math.min(1, Math.abs(fSpd)/110);
  const turnBonus = (car.tune.drift-3)*0.25;
- const turnRate = ((keys.down ? 3.85 : spec.baseTurn) + turnBonus) * spdFactor * (fSpd>=-10?1:-1);
+ const turnRate = ((keys.handbrake ? 4.15 : spec.baseTurn) + turnBonus) * spdFactor * (fSpd>=-10?1:-1);
  car.angle += car.steerInput * turnRate * dt;
 
- // Smooth controllable drift grip
- const grip = keys.down ? 2.15 : (Math.abs(lSpd)>120 ? 3.2 : 6.8);
+ // Handbrake drops rear lateral grip to initiate smooth sideways slide
+ const grip = keys.handbrake ? 1.55 : (Math.abs(lSpd)>120 ? 3.1 : 6.8);
  lSpd *= Math.exp(-grip*dt);
 
  car.vx = fx*fSpd + rx*lSpd;
@@ -462,9 +501,9 @@ function updateCar(car, dt){
  const idx = enforceCurbs(car);
 
  const slip = Math.abs(lSpd);
- if(slip>105 && Math.abs(fSpd)>200){
+ if((slip>95 || keys.handbrake) && Math.abs(fSpd)>190){
    car.isDrifting=true;
-   car.liveDrift += Math.round(slip*dt*1.5);
+   car.liveDrift += Math.round(Math.max(slip, 110)*dt*1.5);
    spawnSmoke(car);
  } else {
    if(car.isDrifting && car.liveDrift>0){ car.driftScore+=car.liveDrift; car.liveDrift=0; }
@@ -513,7 +552,40 @@ function checkMultiplayerFinish(){
  }
 }
 
-// --- RENDER CAR (SHARED FOR TRACK & 3D SHOWROOM PODIUM) ---
+// --- RENDER NITRO BOTTLES ON TRACK ---
+function drawNitroPickups(dt){
+ nitroPickups.forEach(b=>{
+   b.pulse += dt * 4;
+   const scale = 1 + Math.sin(b.pulse) * 0.14;
+   ctx.save();
+   ctx.translate(b.x, b.y);
+   ctx.scale(scale, scale);
+
+   // Neon Cyan Aura
+   const g = ctx.createRadialGradient(0,0,4,0,0,28);
+   g.addColorStop(0,'rgba(0,229,255,0.65)');
+   g.addColorStop(1,'rgba(0,229,255,0)');
+   ctx.fillStyle = g;
+   ctx.beginPath(); ctx.arc(0,0,28,0,Math.PI*2); ctx.fill();
+
+   // Nitro Bottle Cylinder
+   ctx.rotate(-0.45);
+   ctx.fillStyle = '#00e5ff';
+   ctx.beginPath(); ctx.roundRect(-7,-12,14,24,6); ctx.fill();
+   ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.stroke();
+
+   // Valve Top & Label
+   ctx.fillStyle = '#ff3b30';
+   ctx.fillRect(-3,-16,6,4);
+   ctx.fillStyle = '#07090e';
+   ctx.font = 'bold 8px sans-serif';
+   ctx.textAlign = 'center';
+   ctx.fillText('N2O', 0, 3);
+   ctx.restore();
+ });
+}
+
+// --- RENDER CAR ---
 function drawPorsche(c, x, y, angle, color, model, scale=1, nitro=false){
  c.save(); c.translate(x,y); c.rotate(angle); c.scale(scale,scale);
 
@@ -523,7 +595,7 @@ function drawPorsche(c, x, y, angle, color, model, scale=1, nitro=false){
 
  // Nitro Exhaust Flames
  if(nitro){
-   const fl = 18 + Math.random()*16;
+   const fl = 22 + Math.random()*18;
    c.fillStyle='#00e5ff';
    c.beginPath(); c.moveTo(-27,-6); c.lineTo(-27-fl,-4); c.lineTo(-27,-2); c.fill();
    c.beginPath(); c.moveTo(-27,6); c.lineTo(-27-fl,4); c.lineTo(-27,2); c.fill();
@@ -594,14 +666,20 @@ let lastTime=performance.now(), netTimer=0;
 function loop(now){
  const dt=Math.min(0.05,(now-lastTime)/1000); lastTime=now;
 
- // Rotating Car Preview in Garage
  if(gameState==='menu'){
    previewAngle += dt*1.35;
    pCtx.clearRect(0,0,pCanvas.width,pCanvas.height);
-   // Glowing Showroom Turntable Ring
    pCtx.strokeStyle='rgba(0,229,255,0.35)'; pCtx.lineWidth=3;
    pCtx.beginPath(); pCtx.ellipse(180,65,95,38,0,0,Math.PI*2); pCtx.stroke();
    drawPorsche(pCtx, 180, 62, previewAngle, myColor, selectedCar, 1.85, false);
+ }
+
+ if(gameState==='racing'){
+   nitroSpawnClock += dt;
+   if(nitroSpawnClock >= 4.5){
+     nitroSpawnClock = 0;
+     spawnNitroPickup();
+   }
  }
 
  updateCar(player, dt);
@@ -620,7 +698,7 @@ function loop(now){
        x:player.x, y:player.y, angle:player.angle,
        vx:player.vx, vy:player.vy, lap:player.lap,
        driftScore:player.driftScore+player.liveDrift,
-       isDrifting:player.isDrifting, usingNitro:player.usingNitro,
+       isDrifting:player.isDrifting, nitroTimer:player.nitroTimer,
        finished:player.finished, finishTime:player.finishTime
      }));
    }
@@ -632,9 +710,11 @@ function loop(now){
  ctx.translate(canvas.width/2 - camX, canvas.height/2 - camY);
 
  drawTrack();
+ drawNitroPickups(dt);
+
  skidMarks.forEach(s=>{ ctx.fillStyle=`rgba(8,9,11,${s.a})`; ctx.beginPath(); ctx.arc(s.x,s.y,4,0,Math.PI*2); ctx.fill(); });
- if(opponent) drawPorsche(ctx,opponent.x,opponent.y,opponent.angle,opponent.color,opponent.model,1,opponent.usingNitro);
- drawPorsche(ctx,player.x,player.y,player.angle,player.color,player.model,1,player.usingNitro);
+ if(opponent) drawPorsche(ctx,opponent.x,opponent.y,opponent.angle,opponent.color,opponent.model,1,opponent.nitroTimer>0);
+ drawPorsche(ctx,player.x,player.y,player.angle,player.color,player.model,1,player.nitroTimer>0);
 
  for(let i=particles.length-1;i>=0;i--){
    const p=particles[i]; p.x+=p.vx*dt; p.y+=p.vy*dt; p.r+=18*dt; p.a-=0.7*dt;
@@ -644,7 +724,7 @@ function loop(now){
  for(let i=sparks.length-1;i>=0;i--){
    const s=sparks[i]; s.x+=s.vx*dt; s.y+=s.vy*dt; s.life-=dt;
    if(s.life<=0){sparks.splice(i,1);continue;}
-   ctx.fillStyle='#ffcc00'; ctx.fillRect(s.x,s.y,3,3);
+   ctx.fillStyle=s.color||'#ffcc00'; ctx.fillRect(s.x,s.y,3.5,3.5);
  }
  ctx.restore();
 
@@ -654,9 +734,18 @@ function loop(now){
    document.getElementById('hudTime').textContent=`${String(Math.floor(el/60)).padStart(2,'0')}:${(el%60).toFixed(1).padStart(4,'0')}`;
    document.getElementById('hudSpeed').textContent=Math.round(Math.hypot(player.vx,player.vy)*0.31);
    document.getElementById('hudTotalDrift').textContent=player.driftScore+player.liveDrift;
+
    const b=document.getElementById('driftBanner');
    if(player.isDrifting && player.liveDrift>10){ b.classList.add('active'); document.getElementById('hudLiveDrift').textContent=player.liveDrift; }
    else b.classList.remove('active');
+
+   const nb=document.getElementById('nitroBanner');
+   if(player.nitroTimer > 0){
+     nb.classList.add('active');
+     document.getElementById('nitroTimerText').textContent = player.nitroTimer.toFixed(1);
+   } else {
+     nb.classList.remove('active');
+   }
  }
  requestAnimationFrame(loop);
 }
