@@ -793,7 +793,6 @@ document.getElementById('btnShareTg').onclick=()=>{
 };
 document.getElementById('btnBackMenu').onclick=()=>{ if(mqttClient)try{mqttClient.end(true);}catch(e){} showScreen('menuScreen'); };
 updateAllMenus();
-</script>
  function spawnNitroPickup(){
  if(nitroPickups.length>=6) return;
  const idx=Math.floor(Math.random()*trackPoints.length);
